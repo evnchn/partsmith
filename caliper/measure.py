@@ -104,6 +104,27 @@ def _to_trimesh(part):
     return trimesh.Trimesh(vertices=v, faces=f, process=True)
 
 
+def _wall_samples(mesh, samples: int):
+    """Surface points + outward normals to cast wall-thickness rays from.
+
+    `samples` seeded random points, plus the center of every mesh triangle: random area-weighted
+    sampling alone skips a small thin feature (a 2x2 mm fin on a 40 mm block gets no sample of 400),
+    and a feature that gets no ray reads as no thin wall at all.
+    """
+    import trimesh
+
+    try:
+        pts, face_idx = trimesh.sample.sample_surface(mesh, samples, seed=0)  # deterministic
+    except TypeError:
+        pts, face_idx = trimesh.sample.sample_surface(mesh, samples)
+    keep = mesh.area_faces > 1e-12  # skip degenerate triangles: their normal is meaningless
+    # ponytail: rays still follow the facet normal, so a wall thin only between two coarse facets
+    # (a web between bores, a taper to a knife edge) can still read thick; refine the mesh if it bites.
+    pts = np.vstack([pts, mesh.triangles_center[keep]])
+    normals = np.vstack([mesh.face_normals[face_idx], mesh.face_normals[keep]])
+    return pts, normals
+
+
 def min_wall_mm(part, samples: int = 400) -> float:
     """Thinnest wall (mm), estimated by inward ray-casting on a tessellated mesh.
 
@@ -112,14 +133,8 @@ def min_wall_mm(part, samples: int = 400) -> float:
     minimum positive thickness over all samples is returned. Raises if no backend can cast rays
     (never returns a fake large number).
     """
-    import trimesh
-
     mesh = _to_trimesh(part)
-    try:
-        pts, face_idx = trimesh.sample.sample_surface(mesh, samples, seed=0)  # deterministic
-    except TypeError:
-        pts, face_idx = trimesh.sample.sample_surface(mesh, samples)
-    normals = mesh.face_normals[face_idx]
+    pts, normals = _wall_samples(mesh, samples)
 
     eps = 1e-3
     origins = pts - normals * eps      # nudge just inside the surface
@@ -153,14 +168,8 @@ def wall_thickness_field(part, samples: int = 2000):
     `min_wall_mm` is intentionally left untouched; this is an additive sibling. Raises (never
     fabricates) if no ray backend is available / the mesh casts no hits.
     """
-    import trimesh
-
     mesh = _to_trimesh(part)
-    try:
-        pts, face_idx = trimesh.sample.sample_surface(mesh, samples, seed=0)  # deterministic
-    except TypeError:
-        pts, face_idx = trimesh.sample.sample_surface(mesh, samples)
-    normals = mesh.face_normals[face_idx]
+    pts, normals = _wall_samples(mesh, samples)
 
     eps = 1e-3
     origins = pts - normals * eps      # nudge just inside the surface
