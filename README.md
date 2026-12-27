@@ -154,7 +154,7 @@ python -m pytest -q            # Caliper's suite (the objective) on the referenc
 python -m demo.run_demo        # optimize: the score falls while every check stays green
 python -m demo.repair_demo     # red → green: a broken clip repaired assertion-by-assertion
 python -m demo.race            # the agentic race: 3 agent-forged designs, ranked by Caliper
-python -m tools.render artifacts/race/mini_clip.stl   # render any result to PNG + turntable GIF
+python -m tools.render artifacts/cable_clip.stl   # render any result to PNG + turntable GIF
 ```
 
 ## Status
