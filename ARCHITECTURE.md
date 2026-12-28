@@ -14,7 +14,7 @@ caliper/   # Partsmith Caliper — the verification engine
                          bbox_mm(part) -> (dx,dy,dz)
                          max_overhang_deg(part) -> float   # worst downward face angle off-vertical
                          min_wall_mm(part) -> float        # thinnest wall (trimesh voxel/proximity)
-                         clearance_mm(part, probe_solid) -> float  # exact, via OCP BRepExtrema
+                         clearance_mm(part, probe_solid) -> float  # exact, via build123d distance_to
                          hole_diameters_mm(part) -> list[float]    # cylindrical faces
                          material_mm3(part) -> float ; print_time_s(part) -> float (proxy ok)
                          retention_N(part, spec) -> float  # cantilever-snap physics proxy from geom

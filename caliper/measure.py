@@ -80,16 +80,12 @@ def max_overhang_deg(part) -> float:
 def clearance_mm(part, probe) -> float:
     """Exact minimum distance between two solids (mm), via OCC BRepExtrema.
 
-    `part` and `probe` are build123d objects; `.wrapped` is the underlying TopoDS shape.
-    Returns 0.0 when the solids touch or interpenetrate (BRepExtrema clamps at 0).
+    `part` and `probe` are build123d objects. Returns 0.0 when the solids touch or interpenetrate (BRepExtrema clamps at 0).
     """
-    from OCP.BRepExtrema import BRepExtrema_DistShapeShape
-
     common = part & probe  # None for disjoint Solid operands
     if common is not None and common.volume > 1e-9:  # probe inside material: no boundary contact
         return 0.0
-    d = BRepExtrema_DistShapeShape(part.wrapped, probe.wrapped)
-    return float(d.Value())
+    return float(part.distance_to(probe))
 
 
 def _to_trimesh(part):
